@@ -1,0 +1,63 @@
+# Windows / OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node / web
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# Emscripten / WebAssembly outputs (keep source .c/.cpp intact)
+*.wasm
+*.wat
+public/*.wasm
+
+# C++ build outputs / binaries
+*.exe
+*.out
+*.o
+*.obj
+*.a
+*.lib
+*.dll
+*.so
+*.dylib
+*.pdb
+*.idb
+*.ilk
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# LaTeX auxiliary files (used in some folders)
+*.aux
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+
+# Zip archives (often generated)
+*.zip
+
+# CMake / Make generated directories
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
+
+# Avoid committing a local Emscripten SDK copy (if present)
+Path_Finding/emsdk/
+

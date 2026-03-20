@@ -1,0 +1,2 @@
+# This directory will contain the compiled WebAssembly files
+# dijkstra.js and dijkstra.wasm will be generated here after running npm run build:wasm

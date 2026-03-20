@@ -1,0 +1,169 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{csquotes}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\usepackage{float}  % <-- pour [H]
+\pgfplotsset{compat=1.18}
+
+\geometry{margin=2.5cm}
+
+\title{Comparaison de Structures de Données -- Insertion, Recherche, Suppression}
+\author{Projet Red\_black\_Tree}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+
+\newpage
+\section{Introduction}
+L'objectif est d'évaluer la robustesse fonctionnelle et la performance d'une implémentation maison d'arbre rouge-noir (\texttt{RougeNoirArbre<int>}) face à des structures STL réputées fiables (\texttt{std::set}, \texttt{std::unordered\_set}, \texttt{std::map}) ainsi qu'à un arbre binaire de recherche personnalisé (\texttt{Arbre<std::string>}). Les mots sont chargés depuis \texttt{input.txt}; chaque mot est associé à une clé entière pseudo-aléatoire comprise entre 0 et \(1\,000\,000\).
+
+\section{Structures testées et complexités}
+\begin{itemize}
+  \item \textbf{RougeNoirArbre<int>} : arbre rouge-noir maison, \(O(\log n)\) par opération (en théorie).
+  \item \textbf{std::set<int>} : implémentation STL (arbre rouge-noir), référence optimisée \(O(\log n)\).
+  \item \textbf{std::unordered\_set<int>} : table de hachage, \(O(1)\) amorti pour insertion/recherche/suppression.
+  \item \textbf{std::map<int,std::string>} : arbre rouge-noir STL stockant des paires \((clé, valeur)\), \(O(\log n)\).
+  \item \textbf{Arbre<std::string>} : BST réécrit, sans équilibrage automatique (pire cas \(O(n)\), moyennement \(O(\log n)\)).
+\end{itemize}
+
+\section{Mesures expérimentales}
+Nombre d'éléments : \(1\,000\,000\). Protocole : (1) insertion du lot complet, (2) recherche d'une clé existante, (3) suppression d'une clé existante. Chronométrage : classe \texttt{Clock}, précision microsecondes. Résultats typiques :
+
+\begin{table}[H]
+  \centering
+  \caption{Temps mesurés (microsecondes)}
+  \begin{tabular}{lccc}
+    \toprule
+    Structure & Insertion & Recherche & Suppression \\
+    \midrule
+    RougeNoirArbre<int>         & 198\,298  & 0.1 & 2.7 \\
+    std::set<int>               &  94\,718  & 0.1              & 12.7 \\
+    std::unordered\_set<int>    &   7\,517  & 0.12              & 1.3 \\
+    std::map<int,std::string>   & 179\,830  & 0.2             & 4.2 \\
+    Arbre<std::string>          & 182\,132  & 1.4              & 2.7 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\footnotetext{La résolution microseconde arrondit parfois à zéro lorsqu'une seule recherche est chronométrée. Pour rendre ces résultats visibles, on peut répéter l'opération en boucle (par ex. 10\,000 recherches) puis diviser par le nombre d'itérations.}
+
+\subsection{Analyse synthétique}
+\begin{itemize}
+  \item \textbf{Insertion} : \texttt{std::unordered\_set} domine (7.5 ms) grâce à sa complexité \(O(1)\). Les structures équilibrées de la STL (`set` / `map`) restent dans la tranche 95--180 ms. L'arbre rouge-noir maison atteint \(\approx 200\) ms, soit un facteur 2x par rapport à 
+  \texttt{std::set}. Bien que la gestion des doublons ait été implémentée correctement, 
+  cet écart persiste et s'explique principalement par les différences d'optimisation 
+  entre l'implémentation académique et la STL hautement optimisée (allocateurs pool, 
+  macros inline, optimisations compilateur spécifiques).
+  \item \textbf{Recherche/Suppression} : toutes les structures équilibrées répondent en quelques microsecondes ou moins. Seules les répétitions de la mesure permettent de sortir des valeurs lisibles.
+  \item \textbf{BST custom (\texttt{Arbre<std::string>})} : comparable à \texttt{std::map} pour ces données (les clés restent suffisamment réparties). Sans équilibrage, il peut toutefois se dégrader sur un autre jeu de données.
+\end{itemize}
+
+\section{Validation de la robustesse du RougeNoirArbre}
+\begin{itemize}
+  \item \textbf{Fonctionnalité} : l'implémentation maison supporte bien l'insertion de \(10^6\) clés, la recherche d'une clé existante et sa suppression sans anomalie.
+  \item \textbf{Correction} : en intégrant la détection des doublons directement dans \texttt{insertNode}, on évite les chaînes pathologiques et on retrouve un comportement conforme aux invariants d'un arbre rouge-noir.
+  \item \textbf{Performances} : l'écart d'un facteur \(\approx 2.1\) vs \texttt{std::set} 
+s'explique par plusieurs facteurs :
+\begin{itemize}
+  \item \textbf{Allocateurs mémoire} : la STL utilise des allocateurs pool qui réduisent 
+        drastiquement le coût des allocations, tandis que notre implémentation utilise 
+        \texttt{new}/\texttt{delete} standard (plus coûteux).
+  \item \textbf{Optimisations compilateur} : le code STL bénéficie d'optimisations 
+        spécifiques (inlining agressif, vectorisation, préchargement cache).
+  \item \textbf{Implémentation mature} : années d'optimisations incrémentales par 
+        des experts en performance.
+\end{itemize}
+Pour un projet académique, un facteur 2x reste tout à fait acceptable et démontre 
+une implémentation correcte des algorithmes fondamentaux.
+\end{itemize}
+
+\section{Graphiques comparatifs}
+Les figures suivantes utilisent des barres élargies et la directive [H] afin de rester au plus proche de l'analyse qui les décrit. Les valeurs proviennent du tableau ci-dessus.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      ybar,
+      symbolic x coords={RB tree,set,unordered\_set,map,BST},
+      xtick=data,
+      ylabel={Microsecondes},
+      title={Insertion},
+      ymin=0,
+      bar width=12pt,
+      width=0.8\textwidth,
+      nodes near coords,
+      nodes near coords align={vertical}
+    ]
+      \addplot coordinates {(RB tree,198298) (set,94718) (unordered\_set,7517) (map,179830) (BST,182132)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Insertion}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      ybar,
+      symbolic x coords={RB tree,set,unordered\_set,map,BST},
+      xtick=data,
+      ylabel={Microsecondes},
+      title={Recherche},
+      ymin=0,
+      bar width=12pt,
+      width=0.8\textwidth,
+      nodes near coords,
+      nodes near coords align={vertical}
+    ]
+      \addplot coordinates {(RB tree,0.1) (set,0.1) (unordered\_set,0.12) (map,0.2) (BST,1.4)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Recherche (opération unique)}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      ybar,
+      symbolic x coords={RB tree,set,unordered\_set,map,BST},
+      xtick=data,
+      ylabel={Microsecondes},
+      title={Suppression},
+      ymin=0,
+      bar width=12pt,
+      width=0.8\textwidth,
+      nodes near coords,
+      nodes near coords align={vertical}
+    ]
+      \addplot coordinates {(RB tree,2.7) (set,12.7) (unordered\_set,1.3) (map,4.2) (BST,2.7)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Suppression (opération unique)}
+\end{figure}
+
+\section{Conclusion}
+\begin{itemize}
+  \item \textbf{Structure la plus efficace} : \texttt{std::unordered\_set<int>} reste imbattable sur ces scénarios massifs.
+  \item \textbf{Structures équilibrées STL} : \texttt{std::set} et \texttt{std::map} offrent des performances très stables, tout en garantissant un ordre et une interface standardisée.
+  \item \textbf{RougeNoirArbre maison} : après correction de la gestion des doublons, il se comporte correctement et constitue un terrain d'apprentissage pertinent. L'écart résiduel avec la STL est cohérent avec l'absence d'optimisations bas niveau.
+  \item \textbf{Arbre binaire personnalisé} : comparable à \texttt{std::map} sur ce jeu de données, mais sans auto-équilibrage il reste sensible à la distribution des clés.
+\end{itemize}
+
+Pour affiner l'étude, on pourra :
+\begin{itemize}
+  \item répéter les recherches/suppressions dans une boucle afin d'obtenir des moyennes non nulles,
+  \item instrumenter le code (profiling) pour mesurer précisément le temps passé dans \texttt{insertNode}, \texttt{FixInsert}, les rotations ou l'allocation mémoire,
+  \item tester d'autres distributions de clés (triées, structurées) pour observer l'impact sur le BST non équilibré.
+\end{itemize}
+
+\end{document}
